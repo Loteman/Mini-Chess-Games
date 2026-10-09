@@ -1,6 +1,6 @@
 # ChessBits
 Mini Chess Games 
 
-https://loteman.github.io/Mini-Chess-Games/
+https://chessbits.loteman.com/
 
-Game By [LotemanGames](https://loteman.github.io/Loteman-Games/)
+Game By [LotemanGames](https://games.loteman.com/)
