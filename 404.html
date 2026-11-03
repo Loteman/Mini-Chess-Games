@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>העמוד לא נמצא | ChessBits</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♟</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080b14; --surface: #111827; --border: rgba(99,102,241,0.18);
+    --purple: #818cf8; --purple-d: #4f46e5; --purple-l: #a5b4fc; --cyan-l: #67e8f9;
+    --text: #e2e8f0; --text-dim: #94a3b8;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Heebo', sans-serif; background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 16px;
+    background-image: radial-gradient(ellipse 100% 50% at 50% -10%, rgba(99,102,241,0.1) 0%, transparent 70%);
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.5); padding: 36px 28px; text-align: center; max-width: 380px; width: 100%;
+  }
+  .icon { font-size: 3rem; line-height: 1; }
+  h1 {
+    font-size: 3.4rem; font-weight: 900; margin: 8px 0 4px;
+    background: linear-gradient(120deg, #fff 0%, var(--cyan-l) 45%, var(--purple-l) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  p { color: var(--text-dim); font-size: 0.95rem; line-height: 1.6; margin-bottom: 24px; }
+  a.btn {
+    display: inline-block; padding: 11px 24px; border-radius: 10px; color: #fff; text-decoration: none;
+    font-weight: 700; font-size: 0.92rem; background: linear-gradient(135deg, var(--purple-d), var(--purple));
+    box-shadow: 0 2px 12px rgba(99,102,241,0.45);
+  }
+  a.btn:hover { filter: brightness(1.15); }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="icon">♞</div>
+    <h1>404</h1>
+    <p>העמוד שחיפשת לא נמצא.<br>אולי הכתובת שגויה, או שהעמוד הועבר.</p>
+    <a class="btn" href="/">חזרה ל-ChessBits</a>
+  </main>
+</body>
+</html>
