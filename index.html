@@ -33,6 +33,7 @@
     --green:     #34d399;
     --red:       #f87171;
     --orange:    #fb923c;
+    --yellow:    #fbbf24;
 
     --glow-p: 0 0 24px rgba(99,102,241,0.4);
     --glow-c: 0 0 24px rgba(34,211,238,0.4);
@@ -317,11 +318,11 @@
   .sq { width: 62px; height: 62px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; transition: background 0.1s; }
   .sq.light { background: #e8d5c4; }
   .sq.dark  { background: #9b7653; }
+  .sq.last-move-from { background: rgba(99,102,241,0.3) !important; }
+  .sq.last-move-to   { background: rgba(99,102,241,0.38) !important; }
+  .sq.in-check  { background: rgba(248,113,113,0.6) !important; }
   .sq.selected  { background: rgba(99,102,241,0.6) !important; }
   .sq.highlight { background: rgba(34,211,238,0.42) !important; }
-  .sq.last-from { background: rgba(99,102,241,0.3) !important; }
-  .sq.last-to   { background: rgba(99,102,241,0.38) !important; }
-  .sq.check     { background: rgba(248,113,113,0.6) !important; }
   .sq .move-dot { width: 22px; height: 22px; border-radius: 50%; background: rgba(34,211,238,0.6); box-shadow: 0 0 10px rgba(34,211,238,0.7); pointer-events: none; }
   .sq .cap-dot  { position: absolute; inset: 4px; border-radius: 50%; border: 3px solid rgba(34,211,238,0.75); box-shadow: 0 0 8px rgba(34,211,238,0.5); pointer-events: none; }
 
@@ -492,6 +493,8 @@
   .kt-sq.current { background: var(--purple) !important; box-shadow: inset 0 0 0 3px var(--purple-d), 0 0 18px rgba(99,102,241,0.6); }
   .kt-sq.hint    { background: rgba(99,102,241,0.28) !important; }
   .kt-sq.hint.dark { background: rgba(99,102,241,0.44) !important; }
+  @keyframes ktBestPulse { 0%,100% { box-shadow: inset 0 0 0 3px var(--yellow); } 50% { box-shadow: inset 0 0 0 3px var(--yellow), 0 0 16px rgba(251,191,36,0.7); } }
+  .kt-sq.best-hint { background: rgba(251,191,36,0.55) !important; animation: ktBestPulse 1s ease-in-out infinite; z-index: 1; }
   .kt-sq.dead-end { background: rgba(248,113,113,0.18) !important; }
   .kt-sq.dead-end.dark { background: rgba(248,113,113,0.32) !important; }
   .kt-sq-num { font-size: 0.6rem; font-weight: 800; color: #1a1a1a; line-height: 1; pointer-events: none; opacity: 0.85; }
@@ -567,7 +570,7 @@
       <div class="home-card" id="home-card-fp">
         <span class="home-card-icon"><iconify-icon icon="mdi:target"></iconify-icon></span>
         <h2>ארבעת הרגלים</h2>
-        <p>לוח 4×4 עם 16 כלים — הזז כלים לבנים לפי כללי שחמט עד שהפרש לוכד את כל 4 הרגלים השחורים!</p>
+        <p>לוח 4×6 עם 16 כלים — הזז כלים לבנים לפי כללי שחמט עד שהפרש לוכד את כל 4 הרגלים השחורים!</p>
         <button class="btn-home btn-home-teal" id="btn-go-fp" type="button"><iconify-icon icon="mdi:target"></iconify-icon> ארבעת הרגלים</button>
       </div>
     </div>
@@ -1693,6 +1696,7 @@ let barOver = false;
 let barMode = 'ai-easy';
 let barAiDifficulty = 'easy';  // easy | medium | hard
 let barHistory = [];
+let barMoveLog = [];      // strings for history tab
 let barHover = null;      // {r,c} for wall preview
 let barCanvas, barCtx;
 let barAnimPiece = null; // {r, c, t} — canvas piece landing animation
@@ -1719,10 +1723,12 @@ function barNewGame() {
   barOrient = 'H';
   barOver = false;
   barHistory = [];
+  barMoveLog = [];
   barHover = null;
   barSetAction('move');
   barDraw();
   barUpdateUI();
+  barUpdateMoveList();
   if (barMode === 'ai-easy' || barMode === 'ai-hard') {
     if (barTurn === 'orange') setTimeout(barAiMove, 500);
   }
@@ -2140,12 +2146,32 @@ function barSaveHistory() {
     wallsH: new Map(barWallsH),
     wallsV: new Map(barWallsV),
     wallsLeft: { ...barWallsLeft },
-    turn: barTurn
+    turn: barTurn,
+    log: [...barMoveLog]
   });
+}
+
+// Board squares as a–i / 9–1 (row 0 = top = 9)
+function barSquareName(r, c) { return 'abcdefghi'[c] + (BAR_N - r); }
+
+function barLogAction(text) {
+  barMoveLog.push((barTurn === 'blue' ? '🔵 ' : '🟠 ') + text);
+  barUpdateMoveList();
+}
+
+function barUpdateMoveList() {
+  const el = document.getElementById('bar-move-list');
+  if (!el) return;
+  if (!barMoveLog.length) { el.innerHTML = '<div style="color:var(--text-muted);font-size:0.82rem;">אין מהלכים עדיין</div>'; return; }
+  el.innerHTML = barMoveLog.map((n, i) =>
+    `<div class="move-pair"><span class="move-num">${i+1}.</span><span class="move-token" style="font-size:0.78rem">${n}</span></div>`
+  ).join('');
+  el.scrollTop = el.scrollHeight;
 }
 
 function barDoMove(r, c) {
   barSaveHistory();
+  barLogAction(barSquareName(...barPos[barTurn]) + '→' + barSquareName(r, c));
   barPos[barTurn] = [r, c];
   const won = (barTurn === 'blue' && r === 0) || (barTurn === 'orange' && r === 8);
   const winner = barTurn === 'blue' ? 'כחול' : 'כתום';
@@ -2169,6 +2195,7 @@ function barDoMove(r, c) {
 
 function barDoWall(r, c, orient, ai = false) {
   barSaveHistory();
+  barLogAction((orient === 'H' ? 'חומה אופקית ' : 'חומה אנכית ') + barSquareName(r, c));
   barPlaceWall(r, c, orient, barTurn);
   barTurn = barTurn === 'blue' ? 'orange' : 'blue';
   barHover = null;
@@ -2189,10 +2216,12 @@ function barUndo() {
     barWallsV = new Map(h.wallsV);
     barWallsLeft = { ...h.wallsLeft };
     barTurn = h.turn;
+    barMoveLog = [...h.log];
   }
   barOver = false;
   barDraw();
   barUpdateUI();
+  barUpdateMoveList();
 }
 
 function barUpdateUI() {
@@ -2432,6 +2461,17 @@ function formatTime(s) {
   return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
 }
 
+// Best scores survive reloads; storage may be blocked (private mode), so never throw
+const LS_KT_BEST = 'chessbits.kt.best';
+const LS_FP_BEST = 'chessbits.fp.best';
+function lsGet(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch (e) { return fallback; }
+}
+function lsSet(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+
 // ══════════════════════════════════════
 //  UX: TURN BANNER / PLAYER BAR
 // ══════════════════════════════════════
@@ -2480,7 +2520,7 @@ let ktMode = 'timed';      // 'free' | 'timed'
 let ktTimer = null;
 let ktSeconds = 0;
 let ktOver = false;
-let ktBestScore = {};      // {size: {moves, seconds}} best per size
+let ktBestScore = lsGet(LS_KT_BEST, {}); // {size: {moves, seconds}} best per size
 
 const KT_KNIGHT_MOVES = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
 
@@ -2506,6 +2546,7 @@ function ktNewGame() {
   ktBoard = Array.from({length: ktSize}, () => Array(ktSize).fill(-1));
   ktPos = null; ktMoves = 0; ktHistory = []; ktOver = false; ktSeconds = 0;
   ktUpdateTimerDisplay();
+  ktShowBest();
   requestAnimationFrame(() => requestAnimationFrame(() => {
     ktRender();
     ktUpdateStatus('בחר משבצת התחלה');
@@ -2660,7 +2701,7 @@ function ktRender(highlightHint) {
 
       if (isCurrent) sq.classList.add('current');
       else if (isVisited) sq.classList.add('visited');
-      else if (isHint) sq.classList.add('hint');
+      else if (isHint) sq.classList.add('best-hint');
       else if (isDead && !ktOver) sq.classList.add('dead-end');
       else if (isValid && !ktOver) sq.classList.add('hint');
 
@@ -2698,8 +2739,10 @@ function ktRender(highlightHint) {
   const pct = Math.round(ktMoves / (ktSize*ktSize) * 100);
   const prog = document.getElementById('kt-progress');
   const movesVal = document.getElementById('kt-moves-val');
+  const totalVal = document.getElementById('kt-total-val');
   if (prog) prog.style.width = pct + '%';
   if (movesVal) movesVal.textContent = ktMoves;
+  if (totalVal) totalVal.textContent = ktSize * ktSize;
 
   // Compute square size — measure page-kt width (most reliable on mobile)
   const pageEl = document.getElementById('page-kt');
@@ -2808,15 +2851,22 @@ function ktUpdateTimerDisplay() {
 
 // ── Best score ──
 function ktSaveBest() {
+  // Free mode has no clock, so its 0:00 would beat every timed run
+  if (ktMode !== 'timed') return;
   const prev = ktBestScore[ktSize];
   const total = ktSize * ktSize;
   if (ktMoves === total) {
     if (!prev || ktSeconds < prev.seconds) {
       ktBestScore[ktSize] = {moves: ktMoves, seconds: ktSeconds};
-      const el = document.getElementById('kt-best-score');
-      if (el) el.textContent = `${ktSize}×${ktSize}: ${formatTime(ktSeconds)} ⭐`;
+      lsSet(LS_KT_BEST, ktBestScore);
+      ktShowBest();
     }
   }
+}
+function ktShowBest() {
+  const el = document.getElementById('kt-best-score');
+  const best = ktBestScore[ktSize];
+  if (el) el.textContent = best ? `שיא ${ktSize}×${ktSize}: ${formatTime(best.seconds)} ⭐` : '';
 }
 
 // ── Mode / Size ──
@@ -2952,13 +3002,13 @@ function barApplyAiMode() {
 
 // ════════════════════════════════════════════════════════
 //  FOUR PAWNS ENGINE
-//  4 cols (a-d) × 5 rows (1-5, row 5 = top)
+//  4 cols (a-d) × 6 rows (1-6, row 6 = top)
 //  Pieces: WN=white knight, WR=white rook, WB=white bishop,
-//          WP=white pawn, BP=black pawn (target)
+//          WP=white pawn, BP=black pawn (target), XX=blocked
 //  ONLY white knight can capture black pawns
 // ════════════════════════════════════════════════════════
 
-// Board is fpBoard[row][col], row 0=row5(top), row 4=row1(bottom)
+// Board is fpBoard[row][col], row 0=row6(top), row 5=row1(bottom)
 let fpBoard      = [];
 let fpSelected   = null;   // {r,c} or null
 let fpCaptured   = 0;
@@ -2970,15 +3020,15 @@ let fpTimer      = null;
 let fpSeconds    = 0;
 let fpHistory    = [];      // [{board, sel, captured, moves}]
 let fpMoveLog    = [];      // strings for history tab
-let fpBest       = null;    // best move count (free mode)
-let fpBestTime   = null;    // best time in seconds (timed mode)
+let fpBest       = lsGet(LS_FP_BEST, {}).moves ?? null; // best move count (free mode)
+let fpBestTime   = lsGet(LS_FP_BEST, {}).time  ?? null; // best time in seconds (timed mode)
 
 // ── Initial board layout ──
 // Row 0 (top):    BP BP BP BP   — 4 black pawns
 // Row 1:          XX XX XX XX   — blocked row (no piece can land here)
 // Row 2:          WB WB WB WB   — 4 bishops
 // Row 3:          WR WR WR WR   — 4 rooks
-// Row 4:          WP WP WP XX   — 3 white pawns + 1 blocked
+// Row 4:          -- WP WP WP   — 1 empty square + 3 white pawns
 // Row 5 (bottom): WN XX XX XX   — 1 knight + 3 blocked
 const FP_INIT = [
   ['BP','BP','BP','BP'],
@@ -3015,6 +3065,7 @@ function fpNewGame() {
   fpRender();
   fpUpdateUI();
   fpUpdateMoveList();
+  fpShowBest();
 }
 
 // ── Piece movement rules ──
@@ -3158,20 +3209,21 @@ function fpCheckWin() {
   fpOver = true;
   fpStopTimer();
   if (fpMode === 'timed') {
-    if (fpBestTime === null || fpSeconds < fpBestTime) {
-      fpBestTime = fpSeconds;
-      const bsEl = document.getElementById('fp-best-score');
-      if (bsEl) bsEl.textContent = `⏱ ${formatTime(fpBestTime)}`;
-    }
+    if (fpBestTime === null || fpSeconds < fpBestTime) fpBestTime = fpSeconds;
   } else {
-    if (!fpBest || fpMoves < fpBest) {
-      fpBest = fpMoves;
-      const bsEl = document.getElementById('fp-best-score');
-      if (bsEl) bsEl.textContent = `🏆 ${fpBest} מהלכים`;
-    }
+    if (!fpBest || fpMoves < fpBest) fpBest = fpMoves;
   }
+  lsSet(LS_FP_BEST, { moves: fpBest, time: fpBestTime });
+  fpShowBest();
   fpSetBanner('🎉 כל הרגלים נלכדו!', 'kt-done');
   setTimeout(() => showGameOverFP(true), 400);
+}
+
+function fpShowBest() {
+  const el = document.getElementById('fp-best-score');
+  if (!el) return;
+  if (fpMode === 'timed') el.textContent = fpBestTime !== null ? `שיא: ⏱ ${formatTime(fpBestTime)}` : '';
+  else                    el.textContent = fpBest ? `שיא: 🏆 ${fpBest} מהלכים` : '';
 }
 
 function showGameOverFP(won) {
@@ -3187,7 +3239,6 @@ function showGameOverFP(won) {
     document.getElementById('go-desc').textContent = 'נסה שוב עם פחות מהלכים';
   }
   el.classList.add('open');
-  window._pendingNewGame = () => { fpNewGame(); };
 }
 
 function fpUndo() {
@@ -3728,7 +3779,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
       <!-- Stats bar -->
       <div class="kt-stats">
-        <div class="kt-stat">♞ <span class="kt-stat-val" id="kt-moves-val">0</span><span>/64 משבצות</span></div>
+        <div class="kt-stat">♞ <span class="kt-stat-val" id="kt-moves-val">0</span><span>/<span id="kt-total-val">36</span> משבצות</span></div>
         <div class="kt-progress-bar"><div class="kt-progress-fill" id="kt-progress" style="width:0%"></div></div>
         <div class="kt-stat">⏱ <span class="kt-stat-val" id="kt-timer-val">0:00</span></div>
       </div>
@@ -3765,6 +3816,7 @@ document.addEventListener('DOMContentLoaded', function() {
       <div style="font-size:0.82rem;color:var(--text-dim)">מהלכים: <span id="kt-stat-moves" style="font-weight:700;color:var(--text)">0</span></div>
       <div style="font-size:0.82rem;color:var(--text-dim)">זמן: <span id="kt-stat-time" style="font-weight:700;color:var(--text)">0:00</span></div>
       <div class="kt-progress-bar" style="margin-top:4px"><div class="kt-progress-fill" id="kt-status-progress" style="width:0%"></div></div>
+      <div id="kt-best-score" style="font-size:0.78rem;color:var(--yellow);margin-top:4px;min-height:18px"></div>
     </div>
 
     <!-- Side panel -->
@@ -3785,7 +3837,7 @@ document.addEventListener('DOMContentLoaded', function() {
           <p style="margin-bottom:6px"><iconify-icon icon="mdi:lightbulb-outline" style="vertical-align:middle"></iconify-icon> השתמש ברמז לפי אלגוריתם Warnsdorff.</p>
           <p style="margin-bottom:6px"><b>ניצחון:</b> כיסית את כל המשבצות!</p>
           <p style="padding:7px 9px;background:rgba(255,255,255,0.04);border-radius:8px;font-size:0.76rem">
-            <b>הגדרות:</b> גודל לוח (5×5, 6×6, 8×8) ומצב — חופשי (ללא הגבלת זמן) או מתוזמן (עם שעון עצר). ברירת מחדל: 8×8, מתוזמן.
+            <b>הגדרות:</b> גודל לוח (5×5, 6×6, 8×8) ומצב — חופשי (ללא הגבלת זמן) או מתוזמן (עם שעון עצר). ברירת מחדל: 6×6, מתוזמן.
           </p>
         </div>
         <div id="kt-tab-settings" class="tab-pane">
@@ -3909,12 +3961,12 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
         <div id="fp-tab-howto" class="tab-pane active" style="font-size:0.82rem;color:var(--text-dim);line-height:1.75;padding:14px">
           <p style="font-weight:700;color:var(--text);margin-bottom:8px">ארבעת הרגלים — פאזל שחמט</p>
-          <p style="margin-bottom:6px">פאזל על לוח 4×4. כלים לבנים מוצבים בצדך, 4 רגלים שחורים בשורה העליונה.</p>
+          <p style="margin-bottom:6px">פאזל על לוח 4×6. כלים לבנים מוצבים בצדך, 4 רגלים שחורים בשורה העליונה.</p>
           <p style="margin-bottom:6px"><b>מטרה:</b> הנע את הפרש הלבן (♞) ללכוד את כל 4 הרגלים השחורים.</p>
           <p style="margin-bottom:3px">♞ <b>פרש</b> — זז ב-L, לוכד רגלים שחורים.</p>
           <p style="margin-bottom:3px">♝ <b>רץ</b> — זז אלכסונית (לא לוכד).</p>
           <p style="margin-bottom:3px">♜ <b>צריח</b> — זז ישר (לא לוכד).</p>
-          <p style="margin-bottom:6px">♟ <b>רגלי לבן</b> — קדימה/לכידה אלכסונית (לא לוכד שחורים).</p>
+          <p style="margin-bottom:6px">♟ <b>רגלי לבן</b> — משבצת אחת קדימה למשבצת ריקה (לא לוכד).</p>
           <p style="margin-bottom:6px">XX = משבצת חסומה, אף כלי לא דורך עליה.</p>
           <p style="margin-bottom:6px"><iconify-icon icon="mdi:lightbulb-outline" style="vertical-align:middle"></iconify-icon> הזז כלים לבנים כדי לפנות מסלול לפרש.</p>
           <p style="padding:7px 9px;background:rgba(255,255,255,0.04);border-radius:8px;font-size:0.76rem">
