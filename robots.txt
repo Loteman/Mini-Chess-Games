@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
 
+# Markdown guide for LLM readers: https://chessbits.loteman.com/llms.txt
+# Markdown site map with a rules page per game: https://chessbits.loteman.com/sitemap.md
+
 Sitemap: https://chessbits.loteman.com/sitemap.xml

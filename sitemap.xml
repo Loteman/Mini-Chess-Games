@@ -1,11 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <!-- Markdown guide for LLM readers: https://chessbits.loteman.com/llms.txt and https://chessbits.loteman.com/sitemap.md -->
   <url>
     <loc>https://chessbits.loteman.com/</loc>
-    <lastmod>2026-11-20</lastmod>
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://chessbits.loteman.com/games/chess</loc>
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://chessbits.loteman.com/games/wolf-and-sheep</loc>
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://chessbits.loteman.com/games/maze</loc>
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://chessbits.loteman.com/games/knights-tour</loc>
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://chessbits.loteman.com/games/four-pawns</loc>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://chessbits.loteman.com/privacy</loc>
-    <lastmod>2026-11-20</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
 </urlset>
